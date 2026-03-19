@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobil Mobilan 3D - Kamera Dalam Mobil & Pejalan Kaki</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #4a90e2 0%, #63b3ed 100%);
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            padding: 12px 15px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-bottom: 2px solid #2d8fd9;
+            z-index: 100;
+            flex-shrink: 0;
+            backdrop-filter: blur(5px);
+        }
+        
+        h1 {
+            color: white;
+            font-size: 1.6rem;
+            margin-bottom: 3px;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .subtitle {
+            color: #e6f2ff;
+            font-size: 0.8rem;
+        }
+        
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #87CEEB;
+        }
+        
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            color: #2d8fd9;
+            z-index: 5;
+        }
+        
+        .controls-panel {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-left: 2px solid #2d8fd9;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            color: #333;
+        }
+        
+        .control-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #d1e7ff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .control-section h3 {
+            color: #2d8fd9;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+        }
+        
+        .control-section h3 i {
+            font-size: 1rem;
+        }
+        
+        /* Tombol Kontrol Virtual */
+        .virtual-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 5px;
+        }
+        
+        .control-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            background: #2d8fd9;
+            padding: 12px 8px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            transition: all 0.1s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            color: white;
+            font-size: 0.85rem;
+            min-width: 70px;
+            box-shadow: 0 4px 0 #1a6fb3, 0 6px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .control-btn:active {
+            background: #1a6fb3;
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #1a6fb3, 0 3px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .control-btn.active {
+            background: #1a6fb3;
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #1a6fb3, 0 3px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .control-btn i {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        
+        .control-btn.wide {
+            flex: 1;
+            padding: 12px;
+            font-size: 0.9rem;
+        }
+        
+        .control-btn.special {
+            background: #ff9900;
+            box-shadow: 0 4px 0 #cc7a00;
+        }
+        
+        .control-btn.special:active, .control-btn.special.active {
+            background: #cc7a00;
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #cc7a00;
+        }
+        
+        .slider-container {
+            margin-bottom: 15px;
+        }
+        
+        .slider-container label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: #d1e7ff;
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #2d8fd9;
+            cursor: pointer;
+        }
+        
+        .car-color-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .color-option {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .color-option:hover, .color-option:active {
+            transform: scale(1.1);
+        }
+        
+        .color-option.selected {
+            border-color: #2d8fd9;
+            box-shadow: 0 0 10px rgba(45, 143, 217, 0.7);
+        }
+        
+        .reset-btn {
+            background: #2d8fd9;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 0 #1a6fb3;
+        }
+        
+        .reset-btn:active {
+            background: #1a6fb3;
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #1a6fb3;
+        }
+        
+        .car-info {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #d1e7ff;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+        
+        .info-label {
+            color: #666;
+        }
+        
+        .info-value {
+            color: #2d8fd9;
+            font-weight: bold;
+        }
+        
+        /* Kontrol Kamera */
+        .camera-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .camera-btn {
+            background: #8ac926;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 3px 0 #6b9e1c;
+        }
+        
+        .camera-btn:active, .camera-btn.active {
+            background: #6b9e1c;
+            transform: translateY(3px);
+            box-shadow: 0 0px 0 #6b9e1c;
+        }
+        
+        .camera-btn.camera-2 {
+            background: #f9a828;
+            box-shadow: 0 3px 0 #d18a1e;
+        }
+        
+        .camera-btn.camera-2:active, .camera-btn.camera-2.active {
+            background: #d18a1e;
+        }
+        
+        .camera-btn.camera-3 {
+            background: #e63946;
+            box-shadow: 0 3px 0 #c12d39;
+        }
+        
+        .camera-btn.camera-3:active, .camera-btn.camera-3.active {
+            background: #c12d39;
+        }
+        
+        .camera-btn.camera-4 {
+            background: #7209b7;
+            box-shadow: 0 3px 0 #5a078f;
+        }
+        
+        .camera-btn.camera-4:active, .camera-btn.camera-4.active {
+            background: #5a078f;
+        }
+        
+        /* Kontrol Geser */
+        .slide-controls-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 90;
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform: translateY(100%);
+        }
+        
+        .slide-controls-container.show {
+            transform: translateY(0);
+        }
+        
+        .slide-controls-handle {
+            background: rgba(45, 143, 217, 0.9);
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px 15px 0 0;
+            color: white;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        
+        .slide-controls-handle i {
+            font-size: 1.2rem;
+            transition: transform 0.3s;
+        }
+        
+        .slide-controls-container.show .slide-controls-handle i {
+            transform: rotate(180deg);
+        }
+        
+        .slide-controls-handle span {
+            margin-left: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .slide-controls-content {
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border-top: 2px solid #2d8fd9;
+        }
+        
+        .slide-controls-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .slide-btn {
+            background: rgba(45, 143, 217, 0.9);
+            border: none;
+            border-radius: 15px;
+            padding: 20px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.1s;
+            box-shadow: 0 5px 0 rgba(26, 111, 179, 0.9), 0 8px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .slide-btn:active, .slide-btn.active {
+            background: rgba(26, 111, 179, 0.9);
+            transform: translateY(5px);
+            box-shadow: 0 0px 0 rgba(26, 111, 179, 0.9), 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .slide-btn i {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+        
+        .slide-btn.special {
+            background: rgba(255, 153, 0, 0.9);
+            box-shadow: 0 5px 0 rgba(204, 122, 0, 0.9);
+        }
+        
+        .slide-btn.special:active, .slide-btn.special.active {
+            background: rgba(204, 122, 0, 0.9);
+        }
+        
+        .slide-wide-btn {
+            grid-column: span 3;
+            background: rgba(45, 143, 217, 0.9);
+            border: none;
+            border-radius: 15px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.1s;
+            box-shadow: 0 5px 0 rgba(26, 111, 179, 0.9), 0 8px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .slide-wide-btn:active, .slide-wide-btn.active {
+            background: rgba(26, 111, 179, 0.9);
+            transform: translateY(5px);
+            box-shadow: 0 0px 0 rgba(26, 111, 179, 0.9), 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Kamera HUD */
+        .camera-hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            z-index: 80;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(5px);
+        }
+        
+        /* Interior Overlay */
+        .interior-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 120px;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+            pointer-events: none;
+            z-index: 70;
+        }
+        
+        .dashboard {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(20, 20, 30, 0.8);
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .speedometer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .speed-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2d8fd9;
+        }
+        
+        .speed-label {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        
+        .steering-wheel {
+            width: 60px;
+            height: 60px;
+            background: #333;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            border: 3px solid #555;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            font-size: 0.75rem;
+            color: #e6f2ff;
+            flex-shrink: 0;
+        }
+        
+        /* Responsive untuk HP */
+        @media (max-width: 768px) {
+            .container {
+                height: 100vh;
+            }
+            
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .controls-panel {
+                width: 100%;
+                height: auto;
+                max-height: 45vh;
+                border-left: none;
+                border-top: 2px solid #2d8fd9;
+                padding: 12px;
+                gap: 12px;
+            }
+            
+            .slide-controls-container {
+                display: block;
+            }
+            
+            header {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 1.4rem;
+            }
+            
+            .subtitle {
+                font-size: 0.75rem;
+            }
+            
+            .control-section {
+                padding: 10px;
+            }
+            
+            .virtual-controls {
+                display: none;
+            }
+            
+            .car-color-options {
+                gap: 6px;
+            }
+            
+            .color-option {
+                width: 30px;
+                height: 30px;
+            }
+            
+            .slide-btn {
+                padding: 15px 8px;
+                font-size: 0.9rem;
+            }
+            
+            .slide-btn i {
+                font-size: 1.6rem;
+            }
+            
+            .slide-wide-btn {
+                padding: 15px;
+                font-size: 1rem;
+            }
+            
+            .dashboard {
+                padding: 10px;
+                bottom: 10px;
+                left: 10px;
+                right: 10px;
+            }
+            
+            .speed-value {
+                font-size: 2rem;
+            }
+            
+            .steering-wheel {
+                width: 50px;
+                height: 50px;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .slide-controls-container {
+                display: none;
+            }
+        }
+        
+        /* Mode siang hari untuk canvas */
+        .daytime {
+            background: #87CEEB !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-car"></i> Mobil Mobilan 3D Kota</h1>
+            <p class="subtitle">Kamera dalam mobil & pejalan kaki - Geser untuk kontrol</p>
+        </header>
+        
+        <div class="main-content">
+            <div id="canvas-container" class="daytime">
+                <div id="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Memuat kota 3D...
+                </div>
+                
+                <!-- HUD Kamera -->
+                <div class="camera-hud">
+                    <i class="fas fa-video"></i>
+                    <span id="camera-name">Kamera Eksternal</span>
+                </div>
+                
+                <!-- Overlay Interior (hanya tampil di kamera dalam mobil) -->
+                <div class="interior-overlay" id="interior-overlay" style="display: none;">
+                    <div class="dashboard">
+                        <div class="speedometer">
+                            <div class="speed-value" id="interior-speed">0</div>
+                            <div class="speed-label">KM/JAM</div>
+                        </div>
+                        <div class="steering-wheel">
+                            <i class="fas fa-car"></i>
+                        </div>
+                        <div style="color: #aaa; font-size: 0.9rem;">
+                            <i class="fas fa-user-friends"></i>
+                            <div id="pedestrian-count">0</div>
+                            <div style="font-size: 0.7rem;">Pejalan Kaki</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="control-section">
+                    <h3><i class="fas fa-gamepad"></i> Kontrol Mobil</h3>
+                    <div class="virtual-controls">
+                        <div class="control-row">
+                            <button class="control-btn" id="btn-forward">
+                                <i class="fas fa-arrow-up"></i>
+                                Maju
+                            </button>
+                        </div>
+                        <div class="control-row">
+                            <button class="control-btn" id="btn-left">
+                                <i class="fas fa-arrow-left"></i>
+                                Kiri
+                            </button>
+                            <button class="control-btn" id="btn-brake">
+                                <i class="fas fa-stop-circle"></i>
+                                Rem
+                            </button>
+                            <button class="control-btn" id="btn-right">
+                                <i class="fas fa-arrow-right"></i>
+                                Kanan
+                            </button>
+                        </div>
+                        <div class="control-row">
+                            <button class="control-btn" id="btn-backward">
+                                <i class="fas fa-arrow-down"></i>
+                                Mundur
+                            </button>
+                        </div>
+                        <div class="control-row">
+                            <button class="control-btn wide special" id="btn-boost">
+                                <i class="fas fa-bolt"></i>
+                                Turbo Boost
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-section">
+                    <h3><i class="fas fa-camera"></i> Pilih Kamera</h3>
+                    <div class="camera-controls">
+                        <button class="camera-btn active" id="camera-1">
+                            <i class="fas fa-external-link-alt"></i>
+                            Kamera Eksternal
+                        </button>
+                        <button class="camera-btn camera-2" id="camera-2">
+                            <i class="fas fa-user"></i>
+                            Kamera Pengemudi
+                        </button>
+                        <button class="camera-btn camera-3" id="camera-3">
+                            <i class="fas fa-car-side"></i>
+                            Kamera Bumper
+                        </button>
+                        <button class="camera-btn camera-4" id="camera-4">
+                            <i class="fas fa-reply"></i>
+                            Kamera Belakang
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="control-section">
+                    <h3><i class="fas fa-sliders-h"></i> Pengaturan Mobil</h3>
+                    
+                    <div class="slider-container">
+                        <label>
+                            <span>Kecepatan Maks:</span>
+                            <span id="speed-value">5</span>
+                        </label>
+                        <input type="range" id="speed-slider" min="1" max="10" value="5" step="1">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label>
+                            <span>Kecepatan Belok:</span>
+                            <span id="rotation-value">3</span>
+                        </label>
+                        <input type="range" id="rotation-slider" min="1" max="10" value="3" step="1">
+                    </div>
+                </div>
+                
+                <div class="control-section">
+                    <h3><i class="fas fa-palette"></i> Warna Mobil</h3>
+                    <div class="car-color-options">
+                        <div class="color-option selected" style="background-color: #e63946;" data-color="#e63946"></div>
+                        <div class="color-option" style="background-color: #2d8fd9;" data-color="#2d8fd9"></div>
+                        <div class="color-option" style="background-color: #f9a828;" data-color="#f9a828"></div>
+                        <div class="color-option" style="background-color: #8ac926;" data-color="#8ac926"></div>
+                        <div class="color-option" style="background-color: #7209b7;" data-color="#7209b7"></div>
+                        <div class="color-option" style="background-color: #000000;" data-color="#000000"></div>
+                    </div>
+                </div>
+                
+                <button class="reset-btn" id="reset-btn">
+                    <i class="fas fa-redo"></i> Reset Posisi Mobil
+                </button>
+                
+                <div class="car-info">
+                    <h3><i class="fas fa-info-circle"></i> Info Mobil</h3>
+                    <div class="info-row">
+                        <span class="info-label">Posisi X:</span>
+                        <span class="info-value" id="pos-x">0.00</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Posisi Z:</span>
+                        <span class="info-value" id="pos-z">0.00</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Kecepatan:</span>
+                        <span class="info-value" id="speed-display">0 km/j</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Status:</span>
+                        <span class="info-value" id="car-status">Berhenti</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Pejalan Kaki:</span>
+                        <span class="info-value" id="pedestrian-info">15 aktif</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Kontrol Geser (untuk mobile) -->
+            <div class="slide-controls-container" id="slide-controls">
+                <div class="slide-controls-handle" id="slide-handle">
+                    <i class="fas fa-chevron-up"></i>
+                    <span>Geser untuk kontrol mobil</span>
+                </div>
+                <div class="slide-controls-content">
+                    <div class="slide-controls-grid">
+                        <button class="slide-btn" id="slide-forward">
+                            <i class="fas fa-arrow-up"></i>
+                            Maju
+                        </button>
+                        <button class="slide-btn" id="slide-backward">
+                            <i class="fas fa-arrow-down"></i>
+                            Mundur
+                        </button>
+                        <button class="slide-btn" id="slide-brake">
+                            <i class="fas fa-stop-circle"></i>
+                            Rem
+                        </button>
+                        <button class="slide-btn" id="slide-left">
+                            <i class="fas fa-arrow-left"></i>
+                            Kiri
+                        </button>
+                        <button class="slide-btn" id="slide-right">
+                            <i class="fas fa-arrow-right"></i>
+                            Kanan
+                        </button>
+                        <button class="slide-btn special" id="slide-boost">
+                            <i class="fas fa-bolt"></i>
+                            Turbo
+                        </button>
+                    </div>
+                    <button class="slide-wide-btn" id="slide-reset">
+                        <i class="fas fa-redo"></i> Reset Posisi Mobil
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Mobil Mobilan 3D Interaktif | Kamera Dalam Mobil & Pejalan Kaki</p>
+        </footer>
+    </div>
+
+    <script>
+        // Variabel global
+        let scene, camera, renderer, car, carInterior;
+        let wheels = [];
+        let carBody;
+        let controls;
+        let carSpeed = 0;
+        let carRotation = 0;
+        let selectedColor = "#e63946";
+        let buildings = [];
+        let pedestrians = [];
+        let activeCamera = 'camera-1';
+        
+        // Multiple cameras
+        let externalCamera;  // Kamera 1 - Eksternal
+        let driverCamera;    // Kamera 2 - Pengemudi
+        let bumperCamera;    // Kamera 3 - Bumper
+        let rearCamera;      // Kamera 4 - Belakang
+        
+        // Status tombol kontrol
+        let controlState = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            brake: false,
+            boost: false
+        };
+        
+        // Variabel untuk kontrol geser
+        let slideControlsVisible = false;
+        let touchStartY = 0;
+        let touchCurrentY = 0;
+        
+        // Inisialisasi scene
+        function init() {
+            // Setup scene dengan langit siang hari
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB); // Langit biru cerah
+            scene.fog = new THREE.Fog(0x87CEEB, 10, 300);
+            
+            // Setup cameras
+            const canvasContainer = document.getElementById('canvas-container');
+            
+            // Kamera Eksternal (utama)
+            externalCamera = new THREE.PerspectiveCamera(75, canvasContainer.offsetWidth / canvasContainer.offsetHeight, 0.1, 1000);
+            externalCamera.position.set(0, 15, 25);
+            
+            // Kamera Pengemudi (dalam mobil)
+            driverCamera = new THREE.PerspectiveCamera(80, canvasContainer.offsetWidth / canvasContainer.offsetHeight, 0.1, 500);
+            
+            // Kamera Bumper (depan mobil)
+            bumperCamera = new THREE.PerspectiveCamera(90, canvasContainer.offsetWidth / canvasContainer.offsetHeight, 0.1, 500);
+            
+            // Kamera Belakang
+            rearCamera = new THREE.PerspectiveCamera(90, canvasContainer.offsetWidth / canvasContainer.offsetHeight, 0.1, 500);
+            
+            // Set camera awal
+            camera = externalCamera;
+            
+            // Setup renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(canvasContainer.offsetWidth, canvasContainer.offsetHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.setClearColor(0x87CEEB); // Warna langit siang hari
+            canvasContainer.appendChild(renderer.domElement);
+            
+            // Setup orbit controls hanya untuk kamera eksternal
+            controls = new THREE.OrbitControls(externalCamera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2;
+            
+            // Tambahkan lighting siang hari
+            addDaytimeLighting();
+            
+            // Tambahkan ground dan lingkungan kota
+            addCityEnvironment();
+            
+            // Buat mobil dengan interior
+            createCarWithInterior();
+            
+            // Buat pejalan kaki
+            createPedestrians();
+            
+            // Sembunyikan loading
+            document.getElementById('loading').style.display = 'none';
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Setup kontrol geser
+            setupSlideControls();
+            
+            // Setup kontrol kamera
+            setupCameraControls();
+            
+            // Mulai animasi
+            animate();
+        }
+        
+        // Tambahkan pencahayaan siang hari
+        function addDaytimeLighting() {
+            // Cahaya matahari yang terang
+            const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            sunLight.position.set(50, 100, 50);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 0.5;
+            sunLight.shadow.camera.far = 500;
+            sunLight.shadow.camera.left = -100;
+            sunLight.shadow.camera.right = 100;
+            sunLight.shadow.camera.top = 100;
+            sunLight.shadow.camera.bottom = -100;
+            scene.add(sunLight);
+            
+            // Ambient light terang untuk siang hari
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+            
+            // Hemisphere light untuk cahaya langit
+            const hemisphereLight = new THREE.HemisphereLight(0x87CEEB, 0x90EE90, 0.3);
+            scene.add(hemisphereLight);
+            
+            // Tambahkan cahaya tambahan dari depan
+            const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+            fillLight.position.set(-20, 20, 20);
+            scene.add(fillLight);
+        }
+        
+        // Tambahkan lingkungan kota dengan banyak bangunan
+        function addCityEnvironment() {
+            // Ground dengan jalan dan trotoar
+            const groundGeometry = new THREE.PlaneGeometry(300, 300);
+            const groundMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x7CFC00, // Hijau rumput cerah
+                roughness: 0.8,
+                metalness: 0.1
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Jaringan jalan kota
+            createRoadNetwork();
+            
+            // Grid helper dengan warna lebih terang
+            const gridHelper = new THREE.GridHelper(300, 100, 0xFFFFFF, 0xDDDDDD);
+            gridHelper.position.y = 0.01;
+            scene.add(gridHelper);
+            
+            // Tambahkan banyak bangunan
+            createCityBuildings();
+            
+            // Tambahkan beberapa pohon di taman kota
+            for (let i = 0; i < 40; i++) {
+                const tree = createTree();
+                // Tempatkan pohon di area hijau, bukan di jalan
+                let x, z;
+                do {
+                    x = (Math.random() - 0.5) * 280;
+                    z = (Math.random() - 0.5) * 280;
+                } while (isOnRoad(x, z));
+                
+                tree.position.set(x, 0, z);
+                scene.add(tree);
+            }
+            
+            // Tambahkan beberapa awan
+            for (let i = 0; i < 15; i++) {
+                const cloud = createCloud();
+                cloud.position.set(
+                    (Math.random() - 0.5) * 250,
+                    30 + Math.random() * 20,
+                    (Math.random() - 0.5) * 250
+                );
+                scene.add(cloud);
+            }
+            
+            // Tambahkan matahari
+            const sunGeometry = new THREE.SphereGeometry(8, 32, 32);
+            const sunMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xFFFF00,
+                emissive: 0xFFFF00,
+                emissiveIntensity: 0.5
+            });
+            const sun = new THREE.Mesh(sunGeometry, sunMaterial);
+            sun.position.set(100, 100, -100);
+            scene.add(sun);
+        }
+        
+        // Buat jaringan jalan kota
+        function createRoadNetwork() {
+            const roadMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x333333,
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            
+            const lineMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xFFFFFF,
+                emissive: 0xFFFFFF,
+                emissiveIntensity: 0.2
+            });
+            
+            // Jalan utama horizontal (lebar)
+            for (let z = -120; z <= 120; z += 60) {
+                const road = new THREE.Mesh(
+                    new THREE.PlaneGeometry(300, 10),
+                    roadMaterial
+                );
+                road.rotation.x = -Math.PI / 2;
+                road.position.set(0, 0.02, z);
+                road.receiveShadow = true;
+                scene.add(road);
+                
+                // Garis jalan putih
+                for (let x = -140; x < 140; x += 20) {
+                    const line = new THREE.Mesh(
+                        new THREE.PlaneGeometry(1, 5),
+                        lineMaterial
+                    );
+                    line.rotation.x = -Math.PI / 2;
+                    line.position.set(x, 0.03, z);
+                    scene.add(line);
+                }
+            }
+            
+            // Jalan utama vertikal (lebar)
+            for (let x = -120; x <= 120; x += 60) {
+                const road = new THREE.Mesh(
+                    new THREE.PlaneGeometry(10, 300),
+                    roadMaterial
+                );
+                road.rotation.x = -Math.PI / 2;
+                road.position.set(x, 0.02, 0);
+                road.receiveShadow = true;
+                scene.add(road);
+                
+                // Garis jalan putih
+                for (let z = -140; z < 140; z += 20) {
+                    const line = new THREE.Mesh(
+                        new THREE.PlaneGeometry(5, 1),
+                        lineMaterial
+                    );
+                    line.rotation.x = -Math.PI / 2;
+                    line.position.set(x, 0.03, z);
+                    scene.add(line);
+                }
+            }
+        }
+        
+        // Cek apakah posisi berada di jalan
+        function isOnRoad(x, z) {
+            // Cek jalan horizontal utama
+            for (let roadZ = -120; roadZ <= 120; roadZ += 60) {
+                if (Math.abs(z - roadZ) < 5 && Math.abs(x) < 150) {
+                    return true;
+                }
+            }
+            
+            // Cek jalan vertikal utama
+            for (let roadX = -120; roadX <= 120; roadX += 60) {
+                if (Math.abs(x - roadX) < 5 && Math.abs(z) < 150) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+        
+        // Buat banyak bangunan kota
+        function createCityBuildings() {
+            const buildingColors = [
+                0x8B7355, 0xA9A9A9, 0x696969, 0x808080, 
+                0x778899, 0x708090, 0x2F4F4F, 0x556B2F,
+                0x8B4513, 0xA0522D, 0xCD853F, 0xD2691E
+            ];
+            
+            const buildingTypes = ['office', 'apartment', 'mall', 'hotel'];
+            
+            // Buat bangunan di blok-blok kota
+            for (let x = -135; x <= 135; x += 30) {
+                for (let z = -135; z <= 135; z += 30) {
+                    // Skip area jalan
+                    if (isOnRoad(x, z)) continue;
+                    
+                    // Skip area pusat untuk taman
+                    if (Math.abs(x) < 30 && Math.abs(z) < 30) continue;
+                    
+                    // Tentukan jenis bangunan
+                    const buildingType = buildingTypes[Math.floor(Math.random() * buildingTypes.length)];
+                    const building = createBuilding(buildingType, buildingColors);
+                    
+                    // Posisikan bangunan
+                    building.position.set(
+                        x + (Math.random() - 0.5) * 10,
+                        0,
+                        z + (Math.random() - 0.5) * 10
+                    );
+                    
+                    // Rotasi acak
+                    building.rotation.y = Math.random() * Math.PI;
+                    
+                    scene.add(building);
+                    buildings.push(building);
+                }
+            }
+        }
+        
+        // Buat bangunan biasa
+        function createBuilding(type, colors) {
+            const buildingGroup = new THREE.Group();
+            
+            // Tentukan dimensi berdasarkan jenis bangunan
+            let width, depth, height;
+            
+            switch(type) {
+                case 'office':
+                    width = 8 + Math.random() * 6;
+                    depth = 8 + Math.random() * 6;
+                    height = 15 + Math.random() * 20;
+                    break;
+                case 'apartment':
+                    width = 10 + Math.random() * 8;
+                    depth = 10 + Math.random() * 8;
+                    height = 20 + Math.random() * 15;
+                    break;
+                case 'mall':
+                    width = 15 + Math.random() * 10;
+                    depth = 15 + Math.random() * 10;
+                    height = 10 + Math.random() * 8;
+                    break;
+                case 'hotel':
+                    width = 12 + Math.random() * 8;
+                    depth = 12 + Math.random() * 8;
+                    height = 25 + Math.random() * 20;
+                    break;
+                default:
+                    width = 8 + Math.random() * 4;
+                    depth = 8 + Math.random() * 4;
+                    height = 12 + Math.random() * 10;
+            }
+            
+            // Base bangunan
+            const baseGeometry = new THREE.BoxGeometry(width, height, depth);
+            const baseMaterial = new THREE.MeshStandardMaterial({ 
+                color: colors[Math.floor(Math.random() * colors.length)],
+                roughness: 0.6,
+                metalness: 0.2
+            });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.castShadow = true;
+            base.receiveShadow = true;
+            base.position.y = height / 2;
+            buildingGroup.add(base);
+            
+            // Tambahkan jendela
+            const windowColor = 0x1E90FF; // Biru muda untuk jendela
+            const windowMaterial = new THREE.MeshStandardMaterial({ 
+                color: windowColor,
+                emissive: windowColor,
+                emissiveIntensity: 0.1,
+                transparent: true,
+                opacity: 0.7
+            });
+            
+            // Jendela di sisi depan dan belakang
+            const windowWidth = width * 0.8;
+            const windowHeight = height * 0.7;
+            const windowDepth = 0.1;
+            
+            const frontWindow = new THREE.Mesh(
+                new THREE.BoxGeometry(windowWidth, windowHeight, windowDepth),
+                windowMaterial
+            );
+            frontWindow.position.set(0, height * 0.5, depth/2 + 0.05);
+            buildingGroup.add(frontWindow);
+            
+            const backWindow = new THREE.Mesh(
+                new THREE.BoxGeometry(windowWidth, windowHeight, windowDepth),
+                windowMaterial
+            );
+            backWindow.position.set(0, height * 0.5, -depth/2 - 0.05);
+            buildingGroup.add(backWindow);
+            
+            // Atap
+            const roofGeometry = new THREE.BoxGeometry(width + 1, 1, depth + 1);
+            const roofMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x2F4F4F,
+                roughness: 0.8,
+                metalness: 0.1
+            });
+            const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+            roof.castShadow = true;
+            roof.position.y = height + 0.5;
+            buildingGroup.add(roof);
+            
+            return buildingGroup;
+        }
+        
+        // Buat pohon
+        function createTree() {
+            const treeGroup = new THREE.Group();
+            
+            // Batang pohon
+            const trunkGeometry = new THREE.CylinderGeometry(0.5, 0.6, 3, 8);
+            const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x8B4513 });
+            const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+            trunk.castShadow = true;
+            trunk.position.y = 1.5;
+            treeGroup.add(trunk);
+            
+            // Daun pohon (2 tingkat)
+            const leavesGeometry1 = new THREE.ConeGeometry(3, 5, 8);
+            const leavesMaterial1 = new THREE.MeshStandardMaterial({ color: 0x228B22 });
+            const leaves1 = new THREE.Mesh(leavesGeometry1, leavesMaterial1);
+            leaves1.castShadow = true;
+            leaves1.position.y = 4;
+            treeGroup.add(leaves1);
+            
+            const leavesGeometry2 = new THREE.ConeGeometry(2, 4, 8);
+            const leaves2 = new THREE.Mesh(leavesGeometry2, leavesMaterial1);
+            leaves2.castShadow = true;
+            leaves2.position.y = 7;
+            treeGroup.add(leaves2);
+            
+            return treeGroup;
+        }
+        
+        // Buat awan
+        function createCloud() {
+            const cloudGroup = new THREE.Group();
+            
+            // Beberapa sphere untuk membentuk awan
+            const cloudMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xFFFFFF,
+                transparent: true,
+                opacity: 0.9
+            });
+            
+            const sizes = [3, 2.5, 2, 1.5];
+            const positions = [
+                [0, 0, 0],
+                [2, 0.5, -1],
+                [-2, -0.5, 1],
+                [3, 0, 1.5],
+                [-3, 0.5, -1.5]
+            ];
+            
+            for (let i = 0; i < positions.length; i++) {
+                const cloudPart = new THREE.Mesh(
+                    new THREE.SphereGeometry(sizes[i % sizes.length], 8, 8),
+                    cloudMaterial
+                );
+                cloudPart.position.set(positions[i][0], positions[i][1], positions[i][2]);
+                cloudGroup.add(cloudPart);
+            }
+            
+            return cloudGroup;
+        }
+        
+        // Buat mobil dengan interior dan kaca transparan
+        function createCarWithInterior() {
+            car = new THREE.Group();
+            
+            // Body mobil (eksterior)
+            const bodyGeometry = new THREE.BoxGeometry(3, 1.2, 5);
+            const bodyMaterial = new THREE.MeshStandardMaterial({ 
+                color: selectedColor,
+                roughness: 0.4,
+                metalness: 0.6
+            });
+            carBody = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            carBody.castShadow = true;
+            car.add(carBody);
+            
+            // Kaca depan (transparan)
+            const windshieldGeometry = new THREE.BoxGeometry(2.2, 1, 0.1);
+            const windshieldMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x87CEEB,
+                transparent: true,
+                opacity: 0.3,
+                roughness: 0.1,
+                metalness: 0.9
+            });
+            const windshield = new THREE.Mesh(windshieldGeometry, windshieldMaterial);
+            windshield.position.set(0, 1.1, 1.2);
+            car.add(windshield);
+            
+            // Kaca samping kiri
+            const sideWindowLeft = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, 0.8, 1.5),
+                windshieldMaterial
+            );
+            sideWindowLeft.position.set(-1.5, 1.1, 0);
+            car.add(sideWindowLeft);
+            
+            // Kaca samping kanan
+            const sideWindowRight = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, 0.8, 1.5),
+                windshieldMaterial
+            );
+            sideWindowRight.position.set(1.5, 1.1, 0);
+            car.add(sideWindowRight);
+            
+            // Kaca belakang
+            const rearWindow = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 0.8, 0.1),
+                windshieldMaterial
+            );
+            rearWindow.position.set(0, 1.1, -1.8);
+            car.add(rearWindow);
+            
+            // Interior mobil
+            carInterior = new THREE.Group();
+            
+            // Dashboard
+            const dashboardGeometry = new THREE.BoxGeometry(2.8, 0.4, 1);
+            const dashboardMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x222222,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const dashboard = new THREE.Mesh(dashboardGeometry, dashboardMaterial);
+            dashboard.position.set(0, 0.8, 0.8);
+            carInterior.add(dashboard);
+            
+            // Stir/kemudi
+            const steeringWheelGeometry = new THREE.TorusGeometry(0.3, 0.05, 8, 16);
+            const steeringWheelMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x333333,
+                roughness: 0.5,
+                metalness: 0.7
+            });
+            const steeringWheel = new THREE.Mesh(steeringWheelGeometry, steeringWheelMaterial);
+            steeringWheel.rotation.x = Math.PI / 2;
+            steeringWheel.position.set(0, 0.9, 0.5);
+            carInterior.add(steeringWheel);
+            
+            // Kursi pengemudi
+            const seatGeometry = new THREE.BoxGeometry(0.8, 0.4, 0.8);
+            const seatMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x8B4513,
+                roughness: 0.9,
+                metalness: 0.1
+            });
+            const driverSeat = new THREE.Mesh(seatGeometry, seatMaterial);
+            driverSeat.position.set(-0.6, 0.2, -0.5);
+            carInterior.add(driverSeat);
+            
+            // Kursi penumpang
+            const passengerSeat = new THREE.Mesh(seatGeometry, seatMaterial);
+            passengerSeat.position.set(0.6, 0.2, -0.5);
+            carInterior.add(passengerSeat);
+            
+            // Tambahkan interior ke mobil
+            car.add(carInterior);
+            
+            // Lampu depan
+            const headlightGeometry = new THREE.SphereGeometry(0.25, 8, 8);
+            const headlightMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xffffcc,
+                emissive: 0xffff00,
+                emissiveIntensity: 0.3
+            });
+            
+            const headlightLeft = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            headlightLeft.position.set(-1.2, 0.3, 2.3);
+            car.add(headlightLeft);
+            
+            const headlightRight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            headlightRight.position.set(1.2, 0.3, 2.3);
+            car.add(headlightRight);
+            
+            // Lampu belakang
+            const taillightGeometry = new THREE.BoxGeometry(0.4, 0.3, 0.2);
+            const taillightMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xff0000,
+                emissive: 0xff0000,
+                emissiveIntensity: 0.3
+            });
+            
+            const taillightLeft = new THREE.Mesh(taillightGeometry, taillightMaterial);
+            taillightLeft.position.set(-1.2, 0.3, -2.3);
+            car.add(taillightLeft);
+            
+            const taillightRight = new THREE.Mesh(taillightGeometry, taillightMaterial);
+            taillightRight.position.set(1.2, 0.3, -2.3);
+            car.add(taillightRight);
+            
+            // Buat roda
+            createWheel(-1.2, -0.6, 1.5);  // Depan kiri
+            createWheel(1.2, -0.6, 1.5);   // Depan kanan
+            createWheel(-1.2, -0.6, -1.5); // Belakang kiri
+            createWheel(1.2, -0.6, -1.5);  // Belakang kanan
+            
+            // Posisi mobil
+            car.position.y = 1;
+            
+            scene.add(car);
+        }
+        
+        // Buat roda
+        function createWheel(x, y, z) {
+            const wheelGroup = new THREE.Group();
+            
+            // Ban
+            const tireGeometry = new THREE.CylinderGeometry(0.6, 0.6, 0.4, 16);
+            const tireMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x222831,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const tire = new THREE.Mesh(tireGeometry, tireMaterial);
+            tire.rotation.z = Math.PI / 2;
+            tire.castShadow = true;
+            wheelGroup.add(tire);
+            
+            // Velg
+            const rimGeometry = new THREE.CylinderGeometry(0.35, 0.35, 0.42, 8);
+            const rimMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xaaaaaa,
+                roughness: 0.3,
+                metalness: 0.8
+            });
+            const rim = new THREE.Mesh(rimGeometry, rimMaterial);
+            rim.rotation.z = Math.PI / 2;
+            wheelGroup.add(rim);
+            
+            wheelGroup.position.set(x, y, z);
+            car.add(wheelGroup);
+            wheels.push(wheelGroup);
+        }
+        
+        // Buat pejalan kaki
+        function createPedestrians() {
+            const pedestrianColors = [
+                0xFF6B6B, 0x4ECDC4, 0xFFD166, 0x06D6A0,
+                0x118AB2, 0xEF476F, 0x7209B7, 0xF15BB5
+            ];
+            
+            for (let i = 0; i < 15; i++) {
+                const pedestrian = createPedestrian(pedestrianColors[i % pedestrianColors.length]);
+                
+                // Tempatkan pejalan kaki di trotoar (pinggir jalan)
+                let x, z;
+                do {
+                    x = (Math.random() - 0.5) * 250;
+                    z = (Math.random() - 0.5) * 250;
+                } while (isOnRoad(x, z) || Math.abs(x) < 20 || Math.abs(z) < 20);
+                
+                pedestrian.position.set(x, 0, z);
+                pedestrian.rotation.y = Math.random() * Math.PI * 2;
+                
+                // Tambahkan data untuk animasi
+                pedestrian.userData = {
+                    speed: 0.02 + Math.random() * 0.03,
+                    directionChangeTime: 0,
+                    directionChangeInterval: 100 + Math.random() * 200,
+                    walking: true,
+                    walkCycle: 0
+                };
+                
+                scene.add(pedestrian);
+                pedestrians.push(pedestrian);
+            }
+        }
+        
+        // Buat satu pejalan kaki
+        function createPedestrian(color) {
+            const pedestrianGroup = new THREE.Group();
+            
+            // Kepala
+            const headGeometry = new THREE.SphereGeometry(0.2, 8, 8);
+            const headMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xFFDAB9, // Warna kulit
+                roughness: 0.8,
+                metalness: 0.1
+            });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 1.7;
+            pedestrianGroup.add(head);
+            
+            // Badan
+            const bodyGeometry = new THREE.BoxGeometry(0.4, 0.6, 0.2);
+            const bodyMaterial = new THREE.MeshStandardMaterial({ 
+                color: color,
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 1.1;
+            pedestrianGroup.add(body);
+            
+            // Kaki kiri
+            const leftLeg = createLeg(color);
+            leftLeg.position.set(-0.1, 0.8, 0);
+            pedestrianGroup.add(leftLeg);
+            
+            // Kaki kanan
+            const rightLeg = createLeg(color);
+            rightLeg.position.set(0.1, 0.8, 0);
+            pedestrianGroup.add(rightLeg);
+            
+            // Tangan kiri
+            const leftArm = createArm(color);
+            leftArm.position.set(-0.3, 1.3, 0);
+            pedestrianGroup.add(leftArm);
+            
+            // Tangan kanan
+            const rightArm = createArm(color);
+            rightArm.position.set(0.3, 1.3, 0);
+            pedestrianGroup.add(rightArm);
+            
+            return pedestrianGroup;
+        }
+        
+        // Buat kaki
+        function createLeg(color) {
+            const legGroup = new THREE.Group();
+            
+            // Paha
+            const thighGeometry = new THREE.BoxGeometry(0.15, 0.4, 0.15);
+            const thighMaterial = new THREE.MeshStandardMaterial({ 
+                color: color,
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            const thigh = new THREE.Mesh(thighGeometry, thighMaterial);
+            thigh.position.y = -0.2;
+            legGroup.add(thigh);
+            
+            // Betis
+            const calfGeometry = new THREE.BoxGeometry(0.13, 0.4, 0.13);
+            const calfMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x333333, // Warna celana/celana pendek
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            const calf = new THREE.Mesh(calfGeometry, calfMaterial);
+            calf.position.y = -0.6;
+            legGroup.add(calf);
+            
+            return legGroup;
+        }
+        
+        // Buat tangan
+        function createArm(color) {
+            const armGroup = new THREE.Group();
+            
+            // Lengan
+            const armGeometry = new THREE.BoxGeometry(0.12, 0.4, 0.12);
+            const armMaterial = new THREE.MeshStandardMaterial({ 
+                color: color,
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            const arm = new THREE.Mesh(armGeometry, armMaterial);
+            arm.position.y = -0.2;
+            armGroup.add(arm);
+            
+            return armGroup;
+        }
+        
+        // Update animasi pejalan kaki
+        function updatePedestrians() {
+            pedestrians.forEach((pedestrian, index) => {
+                if (!pedestrian.userData.walking) return;
+                
+                // Update waktu perubahan arah
+                pedestrian.userData.directionChangeTime++;
+                
+                // Ubah arah secara berkala
+                if (pedestrian.userData.directionChangeTime > pedestrian.userData.directionChangeInterval) {
+                    pedestrian.rotation.y += (Math.random() - 0.5) * Math.PI;
+                    pedestrian.userData.directionChangeTime = 0;
+                    pedestrian.userData.directionChangeInterval = 100 + Math.random() * 200;
+                }
+                
+                // Bergerak maju
+                const direction = new THREE.Vector3(0, 0, -1);
+                direction.applyEuler(pedestrian.rotation);
+                pedestrian.position.add(direction.multiplyScalar(pedestrian.userData.speed));
+                
+                // Animasi berjalan (gerakan kaki dan tangan)
+                pedestrian.userData.walkCycle += pedestrian.userData.speed * 50;
+                
+                // Kaki kiri
+                const leftLeg = pedestrian.children[2];
+                leftLeg.rotation.x = Math.sin(pedestrian.userData.walkCycle) * 0.5;
+                
+                // Kaki kanan
+                const rightLeg = pedestrian.children[3];
+                rightLeg.rotation.x = Math.sin(pedestrian.userData.walkCycle + Math.PI) * 0.5;
+                
+                // Tangan kiri
+                const leftArm = pedestrian.children[4];
+                leftArm.rotation.x = Math.sin(pedestrian.userData.walkCycle + Math.PI) * 0.3;
+                
+                // Tangan kanan
+                const rightArm = pedestrian.children[5];
+                rightArm.rotation.x = Math.sin(pedestrian.userData.walkCycle) * 0.3;
+                
+                // Deteksi tabrakan dengan mobil
+                const distanceToCar = pedestrian.position.distanceTo(car.position);
+                if (distanceToCar < 5) {
+                    // Hindari mobil
+                    const awayFromCar = pedestrian.position.clone().sub(car.position).normalize();
+                    pedestrian.position.add(awayFromCar.multiplyScalar(0.05));
+                }
+                
+                // Batasi area pergerakan
+                pedestrian.position.x = THREE.MathUtils.clamp(pedestrian.position.x, -140, 140);
+                pedestrian.position.z = THREE.MathUtils.clamp(pedestrian.position.z, -140, 140);
+                
+                // Jika di jalan, keluar dari jalan
+                if (isOnRoad(pedestrian.position.x, pedestrian.position.z)) {
+                    pedestrian.rotation.y += Math.PI;
+                }
+            });
+        }
+        
+        // Setup event listeners untuk tombol kontrol
+        function setupEventListeners() {
+            // Tombol kontrol desktop (mouse)
+            const controlButtons = [
+                { id: 'btn-forward', key: 'forward' },
+                { id: 'btn-backward', key: 'backward' },
+                { id: 'btn-left', key: 'left' },
+                { id: 'btn-right', key: 'right' },
+                { id: 'btn-brake', key: 'brake' },
+                { id: 'btn-boost', key: 'boost' }
+            ];
+            
+            controlButtons.forEach(btn => {
+                const element = document.getElementById(btn.id);
+                if (element) {
+                    element.addEventListener('mousedown', () => {
+                        controlState[btn.key] = true;
+                        element.classList.add('active');
+                    });
+                    
+                    element.addEventListener('mouseup', () => {
+                        controlState[btn.key] = false;
+                        element.classList.remove('active');
+                    });
+                    
+                    element.addEventListener('mouseleave', () => {
+                        controlState[btn.key] = false;
+                        element.classList.remove('active');
+                    });
+                    
+                    element.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        controlState[btn.key] = true;
+                        element.classList.add('active');
+                    });
+                    
+                    element.addEventListener('touchend', (e) => {
+                        e.preventDefault();
+                        controlState[btn.key] = false;
+                        element.classList.remove('active');
+                    });
+                }
+            });
+            
+            // Tombol kontrol geser
+            const slideButtons = [
+                { id: 'slide-forward', key: 'forward' },
+                { id: 'slide-backward', key: 'backward' },
+                { id: 'slide-left', key: 'left' },
+                { id: 'slide-right', key: 'right' },
+                { id: 'slide-brake', key: 'brake' },
+                { id: 'slide-boost', key: 'boost' }
+            ];
+            
+            slideButtons.forEach(btn => {
+                const element = document.getElementById(btn.id);
+                if (element) {
+                    element.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        controlState[btn.key] = true;
+                        element.classList.add('active');
+                    });
+                    
+                    element.addEventListener('touchend', (e) => {
+                        e.preventDefault();
+                        controlState[btn.key] = false;
+                        element.classList.remove('active');
+                    });
+                    
+                    element.addEventListener('mousedown', () => {
+                        controlState[btn.key] = true;
+                        element.classList.add('active');
+                    });
+                    
+                    element.addEventListener('mouseup', () => {
+                        controlState[btn.key] = false;
+                        element.classList.remove('active');
+                    });
+                }
+            });
+            
+            // Tombol reset geser
+            document.getElementById('slide-reset').addEventListener('click', resetCarPosition);
+            document.getElementById('slide-reset').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                resetCarPosition();
+            });
+            
+            // Slider controls
+            const speedSlider = document.getElementById('speed-slider');
+            const rotationSlider = document.getElementById('rotation-slider');
+            
+            speedSlider.addEventListener('input', (e) => {
+                const value = e.target.value;
+                document.getElementById('speed-value').textContent = value;
+            });
+            
+            rotationSlider.addEventListener('input', (e) => {
+                const value = e.target.value;
+                document.getElementById('rotation-value').textContent = value;
+            });
+            
+            // Color selection
+            document.querySelectorAll('.color-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    document.querySelectorAll('.color-option').forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                    option.classList.add('selected');
+                    selectedColor = option.getAttribute('data-color');
+                    
+                    // Update warna mobil
+                    if (carBody) {
+                        carBody.material.color.set(selectedColor);
+                    }
+                });
+                
+                option.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    option.click();
+                });
+            });
+            
+            // Reset button
+            document.getElementById('reset-btn').addEventListener('click', resetCarPosition);
+            document.getElementById('reset-btn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                resetCarPosition();
+            });
+            
+            // Window resize
+            window.addEventListener('resize', onWindowResize);
+            
+            // Prevent context menu
+            document.querySelectorAll('.slide-btn, .control-btn').forEach(btn => {
+                btn.addEventListener('contextmenu', (e) => e.preventDefault());
+            });
+        }
+        
+        // Setup kontrol kamera
+        function setupCameraControls() {
+            const cameraButtons = ['camera-1', 'camera-2', 'camera-3', 'camera-4'];
+            
+            cameraButtons.forEach(cameraId => {
+                const button = document.getElementById(cameraId);
+                if (button) {
+                    button.addEventListener('click', () => {
+                        switchCamera(cameraId);
+                    });
+                    
+                    button.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        switchCamera(cameraId);
+                    });
+                }
+            });
+        }
+        
+        // Ganti kamera
+        function switchCamera(cameraId) {
+            // Update tombol aktif
+            document.querySelectorAll('.camera-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(cameraId).classList.add('active');
+            
+            // Update active camera
+            activeCamera = cameraId;
+            
+            // Matikan orbit controls untuk kamera non-eksternal
+            if (cameraId === 'camera-1') {
+                controls.enabled = true;
+                controls.object = externalCamera;
+                document.getElementById('interior-overlay').style.display = 'none';
+                document.getElementById('camera-name').textContent = 'Kamera Eksternal';
+            } else {
+                controls.enabled = false;
+                document.getElementById('interior-overlay').style.display = 'block';
+                
+                if (cameraId === 'camera-2') {
+                    document.getElementById('camera-name').textContent = 'Kamera Pengemudi';
+                } else if (cameraId === 'camera-3') {
+                    document.getElementById('camera-name').textContent = 'Kamera Bumper';
+                } else if (cameraId === 'camera-4') {
+                    document.getElementById('camera-name').textContent = 'Kamera Belakang';
+                }
+            }
+            
+            updateCameraPositions();
+        }
+        
+        // Update posisi semua kamera
+        function updateCameraPositions() {
+            // Kamera eksternal mengikuti mobil dari belakang
+            const externalOffset = new THREE.Vector3(0, 10, 20);
+            externalOffset.applyEuler(car.rotation);
+            externalCamera.position.copy(car.position).add(externalOffset);
+            externalCamera.lookAt(car.position);
+            
+            // Kamera pengemudi (dalam mobil)
+            const driverOffset = new THREE.Vector3(0, 1.5, 0.3);
+            driverOffset.applyEuler(car.rotation);
+            driverCamera.position.copy(car.position).add(driverOffset);
+            driverCamera.rotation.copy(car.rotation);
+            
+            // Kamera bumper (depan mobil)
+            const bumperOffset = new THREE.Vector3(0, 0.5, 2.5);
+            bumperOffset.applyEuler(car.rotation);
+            bumperCamera.position.copy(car.position).add(bumperOffset);
+            bumperCamera.rotation.copy(car.rotation);
+            
+            // Kamera belakang
+            const rearOffset = new THREE.Vector3(0, 1, -3);
+            rearOffset.applyEuler(car.rotation);
+            rearCamera.position.copy(car.position).add(rearOffset);
+            rearCamera.rotation.copy(car.rotation);
+            rearCamera.rotation.y += Math.PI; // Melihat ke belakang
+            
+            // Set kamera aktif
+            if (activeCamera === 'camera-1') {
+                camera = externalCamera;
+            } else if (activeCamera === 'camera-2') {
+                camera = driverCamera;
+            } else if (activeCamera === 'camera-3') {
+                camera = bumperCamera;
+            } else if (activeCamera === 'camera-4') {
+                camera = rearCamera;
+            }
+        }
+        
+        // Setup kontrol geser
+        function setupSlideControls() {
+            const slideControls = document.getElementById('slide-controls');
+            const slideHandle = document.getElementById('slide-handle');
+            
+            slideHandle.addEventListener('click', toggleSlideControls);
+            
+            let startY = 0;
+            let currentY = 0;
+            
+            slideControls.addEventListener('touchstart', (e) => {
+                startY = e.touches[0].clientY;
+                currentY = startY;
+            });
+            
+            slideControls.addEventListener('touchmove', (e) => {
+                currentY = e.touches[0].clientY;
+                const deltaY = currentY - startY;
+                
+                if (deltaY < -30 && !slideControlsVisible) {
+                    toggleSlideControls();
+                } else if (deltaY > 30 && slideControlsVisible) {
+                    toggleSlideControls();
+                }
+            });
+            
+            document.addEventListener('touchstart', (e) => {
+                if (e.touches[0].clientY > window.innerHeight - 50 && !slideControlsVisible) {
+                    touchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            
+            document.addEventListener('touchmove', (e) => {
+                if (touchStartY > 0) {
+                    touchCurrentY = e.touches[0].clientY;
+                    const deltaY = touchCurrentY - touchStartY;
+                    
+                    if (deltaY < -50 && !slideControlsVisible) {
+                        toggleSlideControls();
+                        touchStartY = 0;
+                    }
+                }
+            }, { passive: true });
+            
+            document.addEventListener('touchend', () => {
+                touchStartY = 0;
+            });
+        }
+        
+        // Toggle kontrol geser
+        function toggleSlideControls() {
+            const slideControls = document.getElementById('slide-controls');
+            slideControlsVisible = !slideControlsVisible;
+            
+            if (slideControlsVisible) {
+                slideControls.classList.add('show');
+            } else {
+                slideControls.classList.remove('show');
+            }
+        }
+        
+        // Reset posisi mobil
+        function resetCarPosition() {
+            car.position.set(0, 1, 0);
+            car.rotation.y = 0;
+            carSpeed = 0;
+            carRotation = 0;
+            
+            // Reset camera
+            externalCamera.position.set(0, 15, 25);
+            controls.target.set(0, 1, 0);
+            
+            // Reset semua kontrol
+            Object.keys(controlState).forEach(key => {
+                controlState[key] = false;
+            });
+            
+            // Update tampilan tombol
+            document.querySelectorAll('.control-btn, .slide-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Update posisi kamera
+            updateCameraPositions();
+        }
+        
+        // Handle window resize
+        function onWindowResize() {
+            const canvasContainer = document.getElementById('canvas-container');
+            
+            // Update aspect ratio semua kamera
+            [externalCamera, driverCamera, bumperCamera, rearCamera].forEach(cam => {
+                cam.aspect = canvasContainer.offsetWidth / canvasContainer.offsetHeight;
+                cam.updateProjectionMatrix();
+            });
+            
+            renderer.setSize(canvasContainer.offsetWidth, canvasContainer.offsetHeight);
+        }
+        
+        // Animate function
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Update mobil berdasarkan kontrol tombol
+            updateCar();
+            
+            // Update pejalan kaki
+            updatePedestrians();
+            
+            // Update posisi kamera
+            updateCameraPositions();
+            
+            // Update orbit controls (hanya untuk kamera eksternal)
+            if (activeCamera === 'camera-1') {
+                controls.update();
+            }
+            
+            // Update info mobil dan HUD
+            updateCarInfo();
+            updateHUD();
+            
+            // Render scene dengan kamera aktif
+            renderer.render(scene, camera);
+        }
+        
+        // Update mobil berdasarkan kontrol tombol
+        function updateCar() {
+            const maxSpeed = parseInt(document.getElementById('speed-slider').value) / 8;
+            const turnSpeed = parseFloat(document.getElementById('rotation-slider').value) / 50;
+            
+            // Kontrol yang benar
+            // Gerakan maju/mundur
+            if (controlState.forward) {
+                carSpeed = Math.min(carSpeed + 0.02, maxSpeed);
+            } else if (controlState.backward) {
+                carSpeed = Math.max(carSpeed - 0.02, -maxSpeed / 2);
+            } else {
+                // Perlambatan saat tidak ada input
+                carSpeed *= 0.92;
+                if (Math.abs(carSpeed) < 0.01) carSpeed = 0;
+            }
+            
+            // Boost
+            if (controlState.boost && (controlState.forward || controlState.backward)) {
+                const boostMultiplier = controlState.backward ? 0.7 : 1.8;
+                carSpeed = Math.min(carSpeed * 1.05, maxSpeed * boostMultiplier);
+            }
+            
+            // Rem
+            if (controlState.brake) {
+                carSpeed *= 0.7;
+                if (Math.abs(carSpeed) < 0.05) carSpeed = 0;
+            }
+            
+            // Putar kiri/kanan dengan benar
+            if (controlState.left) {
+                carRotation = Math.min(carRotation + turnSpeed, 0.1);
+            } else if (controlState.right) {
+                carRotation = Math.max(carRotation - turnSpeed, -0.1);
+            } else {
+                // Kembali ke netral
+                carRotation *= 0.85;
+                if (Math.abs(carRotation) < 0.001) carRotation = 0;
+            }
+            
+            // Terapkan rotasi pada mobil berdasarkan kecepatan
+            if (Math.abs(carSpeed) > 0.01) {
+                car.rotation.y += carRotation * Math.abs(carSpeed) * 3;
+            }
+            
+            // Terapkan pergerakan pada mobil
+            const direction = new THREE.Vector3(0, 0, -1);
+            direction.applyEuler(car.rotation);
+            car.position.add(direction.multiplyScalar(carSpeed));
+            
+            // Rotasi stir/kemudi di interior
+            if (carInterior) {
+                const steeringWheel = carInterior.children[1]; // Steering wheel adalah child ke-2
+                if (steeringWheel) {
+                    steeringWheel.rotation.z = -carRotation * 5;
+                }
+            }
+            
+            // Rotasi roda
+            const wheelSpeed = carSpeed * 15;
+            wheels.forEach(wheel => {
+                wheel.rotation.x += wheelSpeed;
+                
+                // Rotasi roda depan saat belok
+                if (wheel.position.z > 0) {
+                    wheel.rotation.y = carRotation * 20;
+                } else {
+                    wheel.rotation.y = 0;
+                }
+            });
+            
+            // Update target kamera eksternal
+            controls.target.copy(car.position);
+            controls.target.y = 1;
+        }
+        
+        // Update info mobil
+        function updateCarInfo() {
+            document.getElementById('pos-x').textContent = car.position.x.toFixed(2);
+            document.getElementById('pos-z').textContent = car.position.z.toFixed(2);
+            document.getElementById('speed-display').textContent = Math.abs(carSpeed * 100).toFixed(1) + " km/j";
+            
+            // Update info pejalan kaki
+            const activePedestrians = pedestrians.filter(p => p.userData.walking).length;
+            document.getElementById('pedestrian-info').textContent = `${activePedestrians} aktif`;
+            document.getElementById('pedestrian-count').textContent = activePedestrians;
+            
+            // Update status mobil
+            let status = "Berhenti";
+            if (carSpeed > 0.05) {
+                status = controlState.boost ? "Maju (Turbo!)" : "Maju";
+            } else if (carSpeed < -0.05) {
+                status = controlState.boost ? "Mundur (Turbo!)" : "Mundur";
+            } else if (Math.abs(carRotation) > 0.01 && Math.abs(carSpeed) > 0.01) {
+                status = controlState.left ? "Belok Kiri" : "Belok Kanan";
+            } else if (controlState.brake && Math.abs(carSpeed) > 0.01) {
+                status = "Mengerem";
+            }
+            
+            document.getElementById('car-status').textContent = status;
+            
+            // Update warna status
+            const statusElement = document.getElementById('car-status');
+            if (controlState.boost) {
+                statusElement.style.color = '#ff9900';
+                statusElement.style.textShadow = '0 0 5px #ff9900';
+            } else if (controlState.brake) {
+                statusElement.style.color = '#ff4444';
+            } else {
+                statusElement.style.color = '#2d8fd9';
+                statusElement.style.textShadow = 'none';
+            }
+        }
+        
+        // Update HUD dan dashboard
+        function updateHUD() {
+            // Update kecepatan di dashboard interior
+            const interiorSpeed = Math.abs(carSpeed * 100).toFixed(0);
+            document.getElementById('interior-speed').textContent = interiorSpeed;
+            
+            // Rotasi steering wheel di HUD
+            const hudSteeringWheel = document.querySelector('.steering-wheel i');
+            if (hudSteeringWheel) {
+                hudSteeringWheel.style.transform = `rotate(${carRotation * 100}deg)`;
+            }
+        }
+        
+        // Inisialisasi saat halaman dimuat
+        window.onload = init;
+    </script>
+</body>
+</html>
